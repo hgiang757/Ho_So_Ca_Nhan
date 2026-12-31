@@ -63,7 +63,6 @@ mq.addEventListener('change', () => current && current.mode === 'auto' && applyT
 
 // ---------- Hiệu ứng hạt trên canvas ----------
 let raf = null; let particles = []; let fxName = 'none';
-const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function startEffect(name) {
   if (name === fxName) return;
@@ -79,20 +78,20 @@ function startEffect(name) {
   window.onresize = resize;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   particles = [];
-  if (name === 'none' || reduce) return;
+  if (name === 'none') return;
 
   const W = () => innerWidth, H = () => innerHeight;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const count = { snow: 75, mai: 26, dao: 26, confetti: 60, stars: 60, fireworks: 0 }[name] ?? 40;
+  const count = { snow: 90, mai: 26, dao: 26, confetti: 60, stars: 60, fireworks: 0 }[name] ?? 40;
   const colors = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#facc15'];
   const make = (initial) => {
-    const flake = name === 'snow' && Math.random() < 0.25;
+    const flake = name === 'snow' && Math.random() < 0.28;
     return {
-      x: rnd(0, W()), y: initial ? rnd(-H(), H()) : rnd(-60, -10),
-      r: name === 'snow' ? (flake ? rnd(4.5, 7.5) : rnd(1.4, 3.6)) : rnd(10, 20),
-      vy: name === 'snow' ? (flake ? rnd(0.8, 1.8) : rnd(0.45, 1.35)) : rnd(0.6, 1.6),
+      x: rnd(0, W()), y: initial ? rnd(0, H()) : rnd(-40, -5),
+      r: name === 'snow' ? (flake ? rnd(5, 8.5) : rnd(1.8, 4.2)) : rnd(10, 20),
+      vy: name === 'snow' ? (flake ? rnd(0.9, 1.9) : rnd(0.5, 1.5)) : rnd(0.6, 1.6),
       vx: rnd(-0.35, 0.45), rot: rnd(0, Math.PI * 2), vr: rnd(-0.025, 0.025), sway: rnd(0, Math.PI * 2),
-      a: name === 'snow' ? rnd(0.45, 0.92) : 0.9, flake,
+      a: name === 'snow' ? rnd(0.55, 0.95) : 0.9, flake,
       c: colors[(Math.random() * colors.length) | 0], tw: rnd(0, Math.PI * 2),
     };
   };
@@ -172,7 +171,6 @@ function startEffect(name) {
 
 // Bắn pháo giấy một lần (khi hoàn thành mục tiêu / thói quen)
 export function celebrate() {
-  if (reduce) return;
   const c = document.createElement('canvas');
   c.className = 'celebrate'; c.width = innerWidth; c.height = innerHeight;
   document.body.append(c);
