@@ -47,12 +47,12 @@ function editProfile(refresh) {
 async function loadStats() {
   const safe = (url, section) => (canSee(section) ? api.get(url, { silent: true }).catch(() => null) : Promise.resolve(null));
   const today = ymd();
-  const [skills, exps, albums, goals, steps, habits, logs, journal] = await Promise.all([
-    safe('/skills', 'skills'), safe('/experiences', 'experience'), safe('/albums', 'gallery'),
+  const [skills, exps, albums, tracks, goals, steps, habits, logs, journal] = await Promise.all([
+    safe('/skills', 'skills'), safe('/experiences', 'experience'), safe('/albums', 'gallery'), safe('/tracks', 'music'),
     safe('/goals', 'goals'), safe('/goal_steps', 'goals'), safe('/habits', 'discipline'),
     safe(`/habit_logs?from=${today}&to=${today}`, 'discipline'), safe('/journal', 'journal'),
   ]);
-  return { skills, exps, albums, goals, steps, habits, logs, journal };
+  return { skills, exps, albums, tracks, goals, steps, habits, logs, journal };
 }
 
 export async function render(main, { refresh }) {
@@ -124,6 +124,7 @@ export async function render(main, { refresh }) {
       ${s.skills ? html`<a class="stat" href="#/skills"><div class="emo">⭐</div><div class="num">${s.skills.length}</div><div class="lbl">Kỹ năng</div></a>` : ''}
       ${s.exps ? html`<a class="stat" href="#/experience"><div class="emo">💼</div><div class="num">${s.exps.length}</div><div class="lbl">Kinh nghiệm</div></a>` : ''}
       ${s.albums ? html`<a class="stat" href="#/gallery"><div class="emo">📸</div><div class="num">${photoCount}</div><div class="lbl">Ảnh trong ${s.albums.length} album</div></a>` : ''}
+      ${s.tracks ? html`<a class="stat" href="#/music"><div class="emo">🎵</div><div class="num">${s.tracks.length}</div><div class="lbl">Bài hát trong kho nhạc</div></a>` : ''}
       ${s.goals ? html`<a class="stat" href="#/goals"><div class="emo">🎯</div><div class="num">${s.goals.filter((g) => g.status === 'done').length}/${s.goals.length}</div><div class="lbl">Mục tiêu hoàn thành</div></a>` : ''}
       ${s.habits ? html`<a class="stat" href="#/discipline"><div class="emo">🔥</div><div class="num">${s.logs.length}/${s.habits.length}</div><div class="lbl">Thói quen hôm nay</div></a>` : ''}
       ${s.journal ? html`<a class="stat" href="#/journal"><div class="emo">📖</div><div class="num">${s.journal.length}</div><div class="lbl">Trang nhật ký & bài học</div></a>` : ''}

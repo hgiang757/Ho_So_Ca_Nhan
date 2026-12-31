@@ -10,7 +10,7 @@ import {
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
-const MAX_UPLOAD = 15 * 1024 * 1024; // 15MB
+const MAX_UPLOAD = 35 * 1024 * 1024; // 35MB (hỗ trợ cả ảnh và nhạc)
 const SESSION_DAYS = 30;
 
 seedIfEmpty();
@@ -20,8 +20,13 @@ const MIME = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.avif': 'image/avif',
   '.webmanifest': 'application/manifest+json',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.webm': 'audio/webm',
 };
-const IMAGE_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/avif': '.avif' };
+const UPLOAD_EXT = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/avif': '.avif',
+  'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/aac': '.aac',
+  'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/flac': '.flac', 'audio/x-flac': '.flac',
+};
 
 // ---------- Tiện ích ----------
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -135,7 +140,8 @@ function removeUploadedFile(url) {
   const file = path.join(UPLOAD_DIR, path.basename(url));
   // Chỉ xóa nếu không còn nơi nào khác dùng file này
   const used = db.prepare('SELECT COUNT(*) AS n FROM photos WHERE url = ?').get(url).n
-    + db.prepare("SELECT COUNT(*) AS n FROM albums WHERE cover = ?").get(url).n;
+    + db.prepare("SELECT COUNT(*) AS n FROM albums WHERE cover = ?").get(url).n
+    + db.prepare('SELECT COUNT(*) AS n FROM tracks WHERE url = ? OR cover = ?').get(url, url).n;
   const inSettings = db.prepare('SELECT COUNT(*) AS n FROM settings WHERE value LIKE ?').get(`%${url}%`).n;
   if (!used && !inSettings) fs.rm(file, { force: true }, () => {});
 }
@@ -209,12 +215,12 @@ async function handleApi(req, res, url) {
     return send(res, 200, merged);
   }
 
-  // Tải ảnh lên: gửi trực tiếp nội dung file trong body
+  // Tải ảnh / nhạc lên: gửi trực tiếp nội dung file trong body
   if (resource === 'upload' && method === 'POST') {
     requireAuth(req);
-    const type = (req.headers['content-type'] || '').split(';')[0].trim();
-    const ext = IMAGE_EXT[type];
-    if (!ext) throw new HttpError(400, 'Chỉ hỗ trợ ảnh JPG, PNG, GIF, WEBP, AVIF');
+    const type = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    const ext = UPLOAD_EXT[type];
+    if (!ext) throw new HttpError(400, 'Chỉ hỗ trợ ảnh (JPG, PNG, WEBP, GIF) hoặc nhạc (MP3, M4A, WAV, OGG, FLAC)');
     const buf = await readBody(req, MAX_UPLOAD);
     if (!buf.length) throw new HttpError(400, 'File rỗng');
     const name = `${Date.now().toString(36)}-${crypto.randomBytes(6).toString('hex')}${ext}`;
@@ -255,7 +261,7 @@ async function handleApi(req, res, url) {
     const buf = await readBody(req, 50 * 1024 * 1024);
     let data; try { data = JSON.parse(buf.toString('utf8')); } catch { throw new HttpError(400, 'File sao lưu không hợp lệ'); }
     if (!data?.tables) throw new HttpError(400, 'File sao lưu không hợp lệ');
-    const order = ['albums', 'photos', 'skills', 'experiences', 'goals', 'goal_steps', 'habits', 'habit_logs', 'journal'];
+    const order = ['albums', 'photos', 'skills', 'experiences', 'goals', 'goal_steps', 'habits', 'habit_logs', 'journal', 'tracks'];
     db.exec('BEGIN');
     try {
       for (const t of [...order].reverse()) db.exec(`DELETE FROM ${t}`);
@@ -296,12 +302,17 @@ async function handleApi(req, res, url) {
       const cols = Object.keys(row);
       if (cols.length) db.prepare(`UPDATE ${resource} SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(row), id);
       if (resource === 'albums' && before.cover && before.cover !== row.cover && 'cover' in row) removeUploadedFile(before.cover);
+      if (resource === 'tracks') {
+        if (before.cover && before.cover !== row.cover && 'cover' in row) removeUploadedFile(before.cover);
+        if (before.url && before.url !== row.url && 'url' in row) removeUploadedFile(before.url);
+      }
       return send(res, 200, db.prepare(`SELECT * FROM ${resource} WHERE id = ?`).get(id));
     }
     if (method === 'DELETE' && id) {
-      // gom danh sách file ảnh cần dọn trước khi xóa
+      // gom danh sách file ảnh/nhạc cần dọn trước khi xóa
       let files = [];
       if (resource === 'photos') files = db.prepare('SELECT url FROM photos WHERE id = ?').all(id).map((r) => r.url);
+      if (resource === 'tracks') files = db.prepare('SELECT url, cover FROM tracks WHERE id = ?').all(id).flatMap((r) => [r.url, r.cover]);
       if (resource === 'albums') files = [
         ...db.prepare('SELECT url FROM photos WHERE album_id = ?').all(id).map((r) => r.url),
         ...db.prepare('SELECT cover AS url FROM albums WHERE id = ?').all(id).map((r) => r.url),
@@ -331,7 +342,23 @@ function serveStatic(req, res, url) {
       }
       const ext = path.extname(file).toLowerCase();
       const cache = base === UPLOAD_DIR ? 'public, max-age=31536000, immutable' : 'no-cache';
-      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
+      const contentType = MIME[ext] || 'application/octet-stream';
+      const range = req.headers.range;
+      if (range && st2.size > 0) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        const start = m && m[1] ? Number(m[1]) : 0;
+        const end = m && m[2] ? Math.min(Number(m[2]), st2.size - 1) : st2.size - 1;
+        if (start > end || start >= st2.size) {
+          res.writeHead(416, { 'Content-Range': `bytes */${st2.size}` });
+          return res.end();
+        }
+        res.writeHead(206, {
+          'Content-Type': contentType, 'Content-Range': `bytes ${start}-${end}/${st2.size}`,
+          'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff',
+        });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': st2.size, 'Accept-Ranges': 'bytes', 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' });
       fs.createReadStream(file).pipe(res);
     });
   });

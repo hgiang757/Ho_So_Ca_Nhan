@@ -5,7 +5,7 @@ import { store, updateStore, loadState } from '../app.js';
 import { PRESETS, FONTS, BACKGROUNDS, EFFECTS } from '../theme.js';
 
 const SECTIONS = [
-  ['skills', '⭐ Kỹ năng'], ['experience', '💼 Kinh nghiệm'], ['gallery', '📸 Kho ảnh'],
+  ['skills', '⭐ Kỹ năng'], ['experience', '💼 Kinh nghiệm'], ['gallery', '📸 Kho ảnh'], ['music', '🎵 Kho nhạc'],
   ['goals', '🎯 Mục tiêu lớn'], ['discipline', '📅 Lịch kỷ luật'], ['journal', '📖 Nhật ký & Bài học'],
 ];
 

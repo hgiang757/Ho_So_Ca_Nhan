@@ -10,6 +10,7 @@ const NAV = [
   { path: 'skills', label: 'Kỹ năng', icon: 'star', page: 'skills', section: 'skills' },
   { path: 'experience', label: 'Kinh nghiệm', icon: 'briefcase', page: 'experience', section: 'experience' },
   { path: 'gallery', label: 'Kho ảnh', icon: 'image', page: 'gallery', section: 'gallery' },
+  { path: 'music', label: 'Kho nhạc', icon: 'music', page: 'music', section: 'music' },
   { path: 'goals', label: 'Mục tiêu lớn', icon: 'target', page: 'goals', section: 'goals' },
   { path: 'discipline', label: 'Lịch kỷ luật', icon: 'calendar', page: 'discipline', section: 'discipline' },
   { path: 'journal', label: 'Nhật ký & Bài học', icon: 'book', page: 'journal', section: 'journal' },

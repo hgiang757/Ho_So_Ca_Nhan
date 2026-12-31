@@ -100,6 +100,17 @@ CREATE TABLE IF NOT EXISTS journal (
   date TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS tracks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  artist TEXT NOT NULL DEFAULT '',
+  album TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL,
+  cover TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  favorite INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 `);
 
 // Cấu hình các bảng dùng cho API CRUD chung.
@@ -150,6 +161,11 @@ export const TABLES = {
     cols: { kind: 'str', title: 'str', content: 'str', mood: 'str', tags: 'str', date: 'str' },
     order: 't.date DESC, t.id DESC',
   },
+  tracks: {
+    section: 'music', required: ['title', 'url'],
+    cols: { title: 'str', artist: 'str', album: 'str', url: 'str', cover: 'str', note: 'str', favorite: 'bool' },
+    order: 't.favorite DESC, t.id DESC',
+  },
 };
 
 export function getSetting(key, fallback = null) {
@@ -195,7 +211,7 @@ export const DEFAULT_THEME = {
 };
 
 export const DEFAULT_VISIBILITY = {
-  skills: true, experience: true, gallery: true,
+  skills: true, experience: true, gallery: true, music: true,
   goals: false, discipline: false, journal: false,
 };
 

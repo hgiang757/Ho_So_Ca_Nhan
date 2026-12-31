@@ -5,6 +5,7 @@ Trang web hồ sơ cá nhân đầy đủ tính năng cho năm mới:
 - **Kỹ năng cá nhân**: Chia theo nhóm, thanh mức độ thành thạo, ghi chú/chứng chỉ.
 - **Kinh nghiệm cá nhân**: Dòng thời gian (công việc, học tập, dự án, thành tích, hoạt động, trải nghiệm sống).
 - **Kho ảnh lưu trữ**: Tạo album (công khai hoặc riêng tư), kéo thả tải nhiều ảnh cùng lúc, tự nén ảnh, xem ảnh lớn (lightbox).
+- **Kho nhạc lưu trữ**: Tải file nhạc từ máy (MP3, M4A, WAV, OGG, FLAC) hoặc thêm link nhạc trực tiếp, chia danh sách phát, đánh dấu yêu thích ❤️ và trình phát nhạc nổi nghe xuyên suốt khi chuyển trang.
 - **Mục tiêu lớn**: Chia mục tiêu thành các bước nhỏ, vòng tròn % tiến độ, hạn hoàn thành, hiệu ứng chúc mừng.
 - **Lịch kỷ luật**: Đánh dấu thói quen hằng ngày, chuỗi ngày liên tục (streak), lịch tháng, bản đồ nhiệt cả năm kiểu GitHub, thống kê 7/30 ngày.
 - **Nhật ký & Bài học**: Ghi nhật ký, bài học, điều biết ơn kèm tâm trạng, thẻ (tags) và tìm kiếm.
