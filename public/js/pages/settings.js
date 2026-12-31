@@ -101,7 +101,9 @@ export async function render(main, ctx, keepScroll = false) {
 
       <section class="card">
         <h3 class="row">${icon('download')} Dữ liệu</h3>
-        <p class="muted">Tải bản sao lưu toàn bộ nội dung (không gồm file ảnh, ảnh nằm trong thư mục <code>data/uploads</code>). Nên sao lưu định kỳ nhé!</p>
+        <p class="muted">
+          Chế độ lưu trữ hiện tại: <b>${store.storage === 'supabase' ? '☁️ Supabase (đám mây vĩnh viễn — không mất khi cập nhật)' : '💻 SQLite cục bộ (lưu trong thư mục data/)'}</b>.
+        </p>
         <div class="row">
           <a class="btn" href="/api/export" download>${icon('download', 16)} Tải bản sao lưu</a>
           <label class="btn">${icon('upload', 16)} Khôi phục từ file<input type="file" id="import-file" accept="application/json,.json" hidden /></label>

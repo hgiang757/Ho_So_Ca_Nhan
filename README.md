@@ -45,7 +45,14 @@ Dự án đã có sẵn `Dockerfile`, `render.yaml` và `fly.toml`.
 3. Vào [Render.com](https://render.com) → Đăng nhập bằng GitHub → **New** → **Blueprint** → chọn repo `ho-so-2027` → **Apply**.
 4. Chờ 1–2 phút là có link dạng `https://ho-so-2027.onrender.com`.
 
-> **Lưu ý về gói Free của Render:** Khi server khởi động lại, ổ đĩa tạm sẽ bị xóa. Bạn nhớ dùng nút **Tải bản sao lưu** trong trang Cài đặt, hoặc gắn Persistent Disk (gói Starter) để lưu vĩnh viễn.
+> **Lưu ý để dữ liệu KHÔNG BAO GIỜ bị mất trên Render gói Free (kết nối Supabase miễn phí):**
+> 1. Tạo dự án miễn phí tại [supabase.com](https://supabase.com).
+> 2. Mở **SQL Editor** → dán toàn bộ nội dung file `supabase-schema.sql` → bấm **Run**.
+> 3. Vào **Project Settings → API** copy 2 giá trị: **Project URL** và **service_role (secret)** key.
+> 4. Vào Render → dịch vụ `ho-so-2027` → mục **Environment** → thêm 2 biến môi trường:
+>    - `SUPABASE_URL` = Project URL của bạn
+>    - `SUPABASE_SERVICE_ROLE_KEY` = service_role key của bạn
+> 5. Bấm **Save Changes**. Từ lúc này mọi dữ liệu, ảnh và nhạc đều lưu vĩnh viễn trên Supabase!
 
 ### Cách 2: Đưa lên Fly.io hoặc Railway (lưu dữ liệu SQLite + ảnh vĩnh viễn)
 - **Railway**: Kết nối repo GitHub → Railway tự nhận `Dockerfile` → vào mục **Volumes** thêm 1 Volume gắn vào đường dẫn `/data` → bấm **Deploy** để nhận link `https://...up.railway.app`.
