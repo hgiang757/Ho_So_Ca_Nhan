@@ -107,8 +107,8 @@ function checkRate(ip) {
 function failAttempt(ip) { (attempts.get(ip) || attempts.set(ip, []).get(ip)).push(Date.now()); }
 
 // ---------- CRUD chung ----------
-async function canRead(req, table) {
-  if (await isAuthed(req)) return true;
+async function canRead(authed, table) {
+  if (authed) return true;
   const vis = { ...DEFAULT_VISIBILITY, ...(await storage.getSetting('visibility', {})) };
   return !!vis[TABLES[table].section];
 }
@@ -151,6 +151,26 @@ async function handleApi(req, res, url) {
       theme: { ...DEFAULT_THEME, ...theme },
       visibility: { ...DEFAULT_VISIBILITY, ...visibility },
     });
+  }
+
+  // Gộp toàn bộ dữ liệu trang chủ trong 1 yêu cầu duy nhất (giảm từ 9 request xuống 1)
+  if (resource === 'dashboard' && method === 'GET') {
+    const authed = await isAuthed(req);
+    const vis = { ...DEFAULT_VISIBILITY, ...(await storage.getSetting('visibility', {})) };
+    const allow = (sec) => authed || !!vis[sec];
+    const today = url.searchParams.get('today') || new Date().toISOString().slice(0, 10);
+    const [skills, exps, albums, tracks, goals, steps, habits, logs, journal] = await Promise.all([
+      allow('skills') ? storage.listRows('skills', { authed }) : null,
+      allow('experience') ? storage.listRows('experiences', { authed }) : null,
+      allow('gallery') ? storage.listRows('albums', { authed }) : null,
+      allow('music') ? storage.listRows('tracks', { authed }) : null,
+      allow('goals') ? storage.listRows('goals', { authed }) : null,
+      allow('goals') ? storage.listRows('goal_steps', { authed }) : null,
+      allow('discipline') ? storage.listRows('habits', { authed }) : null,
+      allow('discipline') ? storage.listHabitLogs(today, today) : null,
+      allow('journal') ? storage.listRows('journal', { authed }) : null,
+    ]);
+    return send(res, 200, { skills, exps, albums, tracks, goals, steps, habits, logs, journal });
   }
 
   if (resource === 'setup' && method === 'POST') {
@@ -221,7 +241,8 @@ async function handleApi(req, res, url) {
   // Lịch kỷ luật: nhật ký đánh dấu thói quen
   if (resource === 'habit_logs') {
     if (method === 'GET') {
-      if (!(await canRead(req, 'habits'))) throw new HttpError(403, 'Mục này đang ở chế độ riêng tư');
+      const authed = await isAuthed(req);
+      if (!(await canRead(authed, 'habits'))) throw new HttpError(403, 'Mục này đang ở chế độ riêng tư');
       const from = url.searchParams.get('from') || '';
       const to = url.searchParams.get('to') || '';
       return send(res, 200, await storage.listHabitLogs(from, to));
@@ -254,9 +275,10 @@ async function handleApi(req, res, url) {
     const cfg = TABLES[resource];
     const id = idStr ? Number(idStr) : null;
     if (method === 'GET') {
-      if (!(await canRead(req, resource))) throw new HttpError(403, 'Mục này đang ở chế độ riêng tư');
+      const authed = await isAuthed(req);
+      if (!(await canRead(authed, resource))) throw new HttpError(403, 'Mục này đang ở chế độ riêng tư');
       const filters = [...url.searchParams].filter(([k]) => k in cfg.cols);
-      return send(res, 200, await storage.listRows(resource, { filters, authed: await isAuthed(req) }));
+      return send(res, 200, await storage.listRows(resource, { filters, authed }));
     }
     await requireAuth(req);
     if (method === 'POST' && !id) {

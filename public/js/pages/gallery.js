@@ -62,7 +62,7 @@ async function renderAlbum(main, ctx, id) {
     </div>
     ${store.authed ? html`<div class="dropzone" id="drop">${icon('upload', 28)}<div><b>Kéo & thả ảnh vào đây</b> hoặc bấm để chọn (có thể chọn nhiều ảnh)</div><div id="up-status" class="muted"></div></div>` : ''}
     ${photos.length ? html`<div class="masonry">${photos.map((p, i) => html`
-      <figure class="photo" data-i="${i}" style="margin:0 0 12px"><img src="${p.url}" alt="${p.caption}" loading="lazy" />${p.caption ? html`<figcaption>${p.caption}</figcaption>` : ''}</figure>`)}</div>`
+      <figure class="photo" data-i="${i}" style="margin:0 0 12px"><img src="${p.url}" alt="${p.caption}" loading="lazy" decoding="async" />${p.caption ? html`<figcaption>${p.caption}</figcaption>` : ''}</figure>`)}</div>`
     : emptyState('🌄', 'Album đang trống', store.authed ? 'Tải những bức ảnh đầu tiên lên nhé!' : 'Chưa có ảnh nào trong album này.')}
   `);
 

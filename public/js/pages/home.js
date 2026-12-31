@@ -45,14 +45,7 @@ function editProfile(refresh) {
 }
 
 async function loadStats() {
-  const safe = (url, section) => (canSee(section) ? api.get(url, { silent: true }).catch(() => null) : Promise.resolve(null));
-  const today = ymd();
-  const [skills, exps, albums, tracks, goals, steps, habits, logs, journal] = await Promise.all([
-    safe('/skills', 'skills'), safe('/experiences', 'experience'), safe('/albums', 'gallery'), safe('/tracks', 'music'),
-    safe('/goals', 'goals'), safe('/goal_steps', 'goals'), safe('/habits', 'discipline'),
-    safe(`/habit_logs?from=${today}&to=${today}`, 'discipline'), safe('/journal', 'journal'),
-  ]);
-  return { skills, exps, albums, tracks, goals, steps, habits, logs, journal };
+  return api.get(`/dashboard?today=${ymd()}`, { silent: true }).catch(() => ({}));
 }
 
 export async function render(main, { refresh }) {

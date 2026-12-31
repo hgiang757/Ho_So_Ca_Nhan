@@ -130,6 +130,34 @@ function createSupabaseStore() {
 
   const storagePrefix = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
 
+  // Bộ nhớ đệm RAM trên server: đọc cực nhanh (<1ms), tự xóa cache khi có thay đổi ghi/xóa
+  const cache = {
+    settings: new Map(),
+    sessions: new Map(),
+    tables: new Map(),
+    habitLogs: null,
+  };
+  const dropTable = (t) => {
+    cache.tables.delete(t);
+    if (t === 'photos' || t === 'albums') { cache.tables.delete('albums'); cache.tables.delete('photos'); }
+    if (t === 'habits') cache.habitLogs = null;
+  };
+  const dropAll = () => {
+    cache.settings.clear();
+    cache.sessions.clear();
+    cache.tables.clear();
+    cache.habitLogs = null;
+  };
+
+  async function getTableAll(table) {
+    if (cache.tables.has(table)) return cache.tables.get(table);
+    const params = new URLSearchParams({ select: '*' });
+    if (ORDER[table]) params.set('order', ORDER[table]);
+    const rows = await rest(`${table}?${params.toString()}`);
+    cache.tables.set(table, rows);
+    return rows;
+  }
+
   const store = {
     mode: 'supabase',
     uploadDir: null,
@@ -139,9 +167,13 @@ function createSupabaseStore() {
     },
 
     async getSetting(key, fallback = null) {
+      if (cache.settings.has(key)) return cache.settings.get(key);
       const rows = await rest(`settings?key=eq.${encodeURIComponent(key)}&select=value`);
-      if (!rows?.length) return fallback;
-      try { return JSON.parse(rows[0].value); } catch { return fallback; }
+      if (!rows?.length) { cache.settings.set(key, fallback); return fallback; }
+      let val = fallback;
+      try { val = JSON.parse(rows[0].value); } catch { /* ignore */ }
+      cache.settings.set(key, val);
+      return val;
     },
 
     async setSetting(key, value) {
@@ -150,11 +182,15 @@ function createSupabaseStore() {
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: { key, value: JSON.stringify(value) },
       });
+      cache.settings.set(key, value);
     },
 
     async getSession(token) {
+      if (cache.sessions.has(token)) return cache.sessions.get(token);
       const rows = await rest(`sessions?token=eq.${encodeURIComponent(token)}&select=expires`);
-      return rows?.[0] || null;
+      const row = rows?.[0] || null;
+      if (row) cache.sessions.set(token, row);
+      return row;
     },
 
     async createSession(token, expires) {
@@ -164,27 +200,27 @@ function createSupabaseStore() {
         headers: { Prefer: 'return=minimal' },
         body: { token, expires },
       });
+      cache.sessions.set(token, { expires });
     },
 
     async deleteSession(token) {
+      cache.sessions.delete(token);
       await rest(`sessions?token=eq.${encodeURIComponent(token)}`, { method: 'DELETE' });
     },
 
     async clearSessions() {
+      cache.sessions.clear();
       await rest('sessions?token=neq.__none__', { method: 'DELETE' });
     },
 
     async listRows(table, { filters = [], authed = false } = {}) {
-      const params = new URLSearchParams();
-      params.set('select', '*');
-      if (ORDER[table]) params.set('order', ORDER[table]);
-      for (const [k, v] of filters) params.set(k, `eq.${v}`);
-      if (table === 'albums' && !authed) params.set('is_public', 'eq.1');
-
-      const rows = await rest(`${table}?${params.toString()}`);
-
+      let rows = await getTableAll(table);
+      if (filters.length) {
+        rows = rows.filter((r) => filters.every(([k, v]) => String(r[k]) === String(v)));
+      }
       if (table === 'albums') {
-        const photos = await rest('photos?select=album_id,url,id&order=id.desc');
+        if (!authed) rows = rows.filter((a) => a.is_public);
+        const photos = await getTableAll('photos');
         const counts = {};
         const last = {};
         for (const p of photos) {
@@ -193,15 +229,13 @@ function createSupabaseStore() {
         }
         return rows.map((a) => ({ ...a, photo_count: counts[a.id] || 0, last_photo: last[a.id] || null }));
       }
-
       if (table === 'photos' && !authed) {
-        const pubAlbums = await rest('albums?select=id&is_public=eq.1');
-        const pubIds = new Set(pubAlbums.map((a) => a.id));
+        const albums = await getTableAll('albums');
+        const pubIds = new Set(albums.filter((a) => a.is_public).map((a) => a.id));
         return rows.filter((p) => pubIds.has(p.album_id));
       }
-
       if (table === 'goals') {
-        return rows.sort((a, b) => {
+        return [...rows].sort((a, b) => {
           const da = a.status === 'done' ? 1 : 0;
           const db = b.status === 'done' ? 1 : 0;
           if (da !== db) return da - db;
@@ -212,11 +246,13 @@ function createSupabaseStore() {
           return a.id - b.id;
         });
       }
-
       return rows;
     },
 
     async getRow(table, id) {
+      if (cache.tables.has(table)) {
+        return cache.tables.get(table).find((r) => Number(r.id) === Number(id)) || null;
+      }
       const rows = await rest(`${table}?id=eq.${id}&select=*`);
       return rows?.[0] || null;
     },
@@ -227,6 +263,7 @@ function createSupabaseStore() {
         headers: { Prefer: 'return=representation' },
         body: row,
       });
+      dropTable(table);
       return rows[0];
     },
 
@@ -237,25 +274,26 @@ function createSupabaseStore() {
         headers: { Prefer: 'return=representation' },
         body: row,
       });
+      dropTable(table);
       return rows[0];
     },
 
     async deleteRow(table, id) {
       await rest(`${table}?id=eq.${id}`, { method: 'DELETE' });
+      dropTable(table);
     },
 
     async listHabitLogs(from, to) {
-      const params = new URLSearchParams();
-      params.set('select', 'habit_id,date');
-      params.set('order', 'date.asc');
-      if (from) params.append('date', `gte.${from}`);
-      if (to) params.append('date', `lte.${to}`);
-      return rest(`habit_logs?${params.toString()}`);
+      if (!cache.habitLogs) {
+        cache.habitLogs = await rest('habit_logs?select=habit_id,date&order=date.asc');
+      }
+      if (!from && !to) return cache.habitLogs;
+      return cache.habitLogs.filter((l) => (!from || l.date >= from) && (!to || l.date <= to));
     },
 
     async toggleHabitLog(habit_id, date, done) {
-      const existing = await rest(`habit_logs?habit_id=eq.${habit_id}&date=eq.${encodeURIComponent(date)}&select=habit_id`);
-      const exists = existing.length > 0;
+      const all = await store.listHabitLogs('', '');
+      const exists = all.some((l) => Number(l.habit_id) === Number(habit_id) && l.date === date);
       const want = done === undefined ? !exists : !!done;
       if (want && !exists) {
         await rest('habit_logs', {
@@ -263,9 +301,11 @@ function createSupabaseStore() {
           headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
           body: { habit_id, date },
         });
+        cache.habitLogs = [...all, { habit_id: Number(habit_id), date }].sort((a, b) => a.date.localeCompare(b.date));
       }
       if (!want && exists) {
         await rest(`habit_logs?habit_id=eq.${habit_id}&date=eq.${encodeURIComponent(date)}`, { method: 'DELETE' });
+        cache.habitLogs = all.filter((l) => !(Number(l.habit_id) === Number(habit_id) && l.date === date));
       }
       return { habit_id, date, done: want };
     },
@@ -329,6 +369,7 @@ function createSupabaseStore() {
         if (data.settings?.[k]) await store.setSetting(k, data.settings[k]);
       }
       await rest('rpc/sync_sequences', { method: 'POST', body: {} }).catch(() => {});
+      dropAll();
     },
   };
 

@@ -72,9 +72,8 @@ function startEffect(name) {
   const canvas = document.getElementById('fx-canvas');
   const ctx = canvas.getContext('2d');
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = innerWidth; canvas.height = innerHeight;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   resize();
   window.onresize = resize;
@@ -95,10 +94,13 @@ function startEffect(name) {
   if (name === 'stars') for (let i = 0; i < count; i++) particles.push({ x: rnd(0, W()), y: rnd(0, H()), r: rnd(0.6, 2), tw: rnd(0, 6.28), s: rnd(0.01, 0.04) });
   else for (let i = 0; i < count; i++) particles.push(make(true));
 
-  let sparks = []; let lastBurst = 0;
+  let sparks = []; let lastBurst = 0; let lastFrame = 0;
   const glyph = { mai: '🌼', dao: '🌸' }[name];
 
   const frame = (t) => {
+    raf = requestAnimationFrame(frame);
+    if (document.hidden || t - lastFrame < 32) return; // ~30fps & tạm dừng khi ẩn tab
+    lastFrame = t;
     ctx.clearRect(0, 0, W(), H());
     if (name === 'stars') {
       const dark = document.documentElement.dataset.theme === 'dark';
@@ -143,7 +145,6 @@ function startEffect(name) {
       }
       ctx.globalAlpha = 1;
     }
-    raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
 }

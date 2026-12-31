@@ -182,10 +182,14 @@ export async function render(main, ctx) {
   $$('[data-habit]').forEach((b) => b.addEventListener('click', async () => {
     const id = Number(b.dataset.habit);
     const wasPerfect = dayPct(selected) === 100;
-    b.classList.toggle('done');
-    await api.post('/habit_logs', { habit_id: id, date: selected, done: b.classList.contains('done') });
-    const after = await api.get(`/habit_logs?from=${selected}&to=${selected}`);
-    if (!wasPerfect && habits.every((h) => after.some((l) => l.habit_id === h.id))) { celebrate(); toast('Ngày hoàn hảo! Bạn thật kỷ luật 🌟'); }
+    const nowDone = !b.classList.contains('done');
+    b.classList.toggle('done', nowDone);
+    if (nowDone) (byDate[selected] ||= new Set()).add(id);
+    else byDate[selected]?.delete(id);
+    if (!wasPerfect && nowDone && habits.every((h) => byDate[selected]?.has(h.id))) {
+      celebrate(); toast('Ngày hoàn hảo! Bạn thật kỷ luật 🌟');
+    }
+    await api.post('/habit_logs', { habit_id: id, date: selected, done: nowDone });
     rerender();
   }));
 
