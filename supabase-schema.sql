@@ -124,6 +124,11 @@ ALTER TABLE habit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE journal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tracks ENABLE ROW LEVEL SECURITY;
 
+-- Cấp quyền đọc/ghi cho service_role
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
 -- Tạo bucket công khai tên "media" để lưu ảnh & nhạc
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('media', 'media', true)
@@ -142,3 +147,5 @@ BEGIN
   END LOOP;
 END;
 $$;
+
+GRANT EXECUTE ON FUNCTION public.sync_sequences() TO service_role;
