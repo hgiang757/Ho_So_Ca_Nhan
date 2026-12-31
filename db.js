@@ -223,25 +223,50 @@ export function seedIfEmpty() {
     'Xây dựng trang hồ sơ cá nhân, đặt ra những mục tiêu lớn và rèn luyện kỷ luật mỗi ngày.');
 
   [
-    ['Dậy sớm trước 6h', '⏰', '#f59e0b'],
-    ['Tập thể dục 30 phút', '🏃', '#16a34a'],
-    ['Đọc sách 20 trang', '📚', '#6366f1'],
-    ['Uống đủ 2 lít nước', '💧', '#0ea5e9'],
-    ['Không lướt mạng trước khi ngủ', '📵', '#ec4899'],
+    ['Ngủ đúng giờ trước 11h15', '🌙', '#6366f1'],
+    ['Vận động 30-45 phút', '🏃', '#16a34a'],
+    ['Hoàn thành 3 việc quan trọng nhất mỗi sáng', '🎯', '#f59e0b'],
+    ['Ghi chép thu chi hằng ngày', '💰', '#0ea5e9'],
+    ['Dừng 5 giây trước khi phản bác lúc nóng giận', '🧘', '#ec4899'],
   ].forEach(([name, icon, color], i) =>
     ins('INSERT INTO habits (name, icon, color, sort) VALUES (?, ?, ?, ?)', name, icon, color, i));
 
   const g1 = ins('INSERT INTO goals (title, description, category, deadline, color, icon) VALUES (?, ?, ?, ?, ?, ?)',
-    `Khỏe mạnh hơn trong năm ${year}`, 'Có một cơ thể khỏe mạnh, tràn đầy năng lượng để theo đuổi mọi mục tiêu khác.',
+    '1. Kỷ luật & Thể chất', 'Duy trì nền tảng sức khỏe và nhịp sinh học kỷ luật trong suốt năm 2027.',
     'Sức khỏe', `${year}-12-31`, '#16a34a', '💪');
-  ['Đi khám sức khỏe tổng quát', 'Tập thể dục 150 phút mỗi tuần', 'Chạy được 5km liên tục']
-    .forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g1, t, i));
+  [
+    'Ngủ đúng giờ (trước 11h15, 5 ngày/tuần)',
+    'Vận động 3 buổi/tuần (30-45 phút)',
+    'Không nghỉ quá 2 ngày liên tiếp',
+  ].forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g1, t, i));
 
   const g2 = ins('INSERT INTO goals (title, description, category, deadline, color, icon) VALUES (?, ?, ?, ?, ?, ?)',
-    'Tiết kiệm 50 triệu đồng', 'Xây dựng quỹ dự phòng và thói quen chi tiêu thông minh.',
+    '2. Năng lực lõi', 'Tập trung phát triển chuyên môn, ngoại ngữ và thành tích học tập tại UET.',
+    'Học tập', `${year}-12-31`, '#6366f1', '🧠');
+  [
+    'Đào sâu 1-2 kỹ năng cốt lõi & làm dự án thực tế',
+    'Đạt 7.0 IELTS',
+    'Đạt học bổng khuyến khích học tập UET',
+    'Hoàn thành 3 việc quan trọng nhất mỗi sáng',
+  ].forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g2, t, i));
+
+  const g3 = ins('INSERT INTO goals (title, description, category, deadline, color, icon) VALUES (?, ?, ?, ?, ?, ?)',
+    '3. Tài chính cá nhân', 'Xây dựng thói quen quản lý tiền bạc thông minh và tư duy tài chính vững vàng.',
     'Tài chính', `${year}-12-31`, '#f59e0b', '💰');
-  ['Lập bảng theo dõi chi tiêu hằng tháng', 'Tiết kiệm 20% thu nhập mỗi tháng', 'Mở tài khoản tiết kiệm riêng']
-    .forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g2, t, i));
+  [
+    'Ghi chép thu chi & chờ 24h trước khi mua sắm',
+    'Trích tích lũy cố định 10-20% thu nhập',
+    'Học kiến thức tài chính & kinh doanh nền tảng',
+  ].forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g3, t, i));
+
+  const g4 = ins('INSERT INTO goals (title, description, category, deadline, color, icon) VALUES (?, ?, ?, ?, ?, ?)',
+    '4. Con người & Giao tiếp', 'Mở rộng kết nối chất lượng, kiểm soát cảm xúc và gắn kết hơn với gia đình.',
+    'Các mối quan hệ', `${year}-12-31`, '#ec4899', '🤝');
+  [
+    'Tham gia ít nhất 1 môi trường mới',
+    'Dừng 5 giây trước khi phản bác lúc nóng giận',
+    'Gọi điện hỏi thăm gia đình mỗi tuần',
+  ].forEach((t, i) => ins('INSERT INTO goal_steps (goal_id, title, sort) VALUES (?, ?, ?)', g4, t, i));
 
   ins('INSERT INTO journal (kind, title, content, mood, tags, date) VALUES (?, ?, ?, ?, ?, ?)',
     'lesson', `Bài học khi bước sang năm ${year}`,
