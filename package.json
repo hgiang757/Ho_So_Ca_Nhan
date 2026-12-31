@@ -1,0 +1,15 @@
+{
+  "name": "ho-so-2027",
+  "version": "1.0.0",
+  "description": "Trang web hồ sơ cá nhân 2027: hồ sơ, kỹ năng, kinh nghiệm, kho ảnh, mục tiêu lớn, lịch kỷ luật, nhật ký.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT"
+}

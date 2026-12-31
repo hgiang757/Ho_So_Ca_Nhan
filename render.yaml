@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ho-so-2027
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: DATA_DIR
+        value: /data

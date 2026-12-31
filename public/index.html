@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hồ sơ cá nhân</title>
+  <meta name="theme-color" content="#f5f6fb" />
+  <meta name="description" content="Trang hồ sơ cá nhân: kỹ năng, kinh nghiệm, kho ảnh, mục tiêu và lịch kỷ luật." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="bg-layer" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <a href="#/" class="brand">
+        <img id="brand-avatar" alt="" />
+        <div>
+          <strong id="brand-name">Hồ sơ</strong>
+          <small id="brand-year"></small>
+        </div>
+      </a>
+      <nav id="nav" class="nav"></nav>
+      <div class="sidebar-foot">
+        <button class="btn ghost icon-only" id="mode-toggle" title="Đổi sáng / tối"></button>
+        <button class="btn ghost grow" id="auth-btn"></button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button class="btn ghost icon-only" id="menu-btn" aria-label="Mở menu"></button>
+        <strong id="topbar-title"></strong>
+        <span class="grow"></span>
+        <button class="btn ghost icon-only" id="mode-toggle-m" title="Đổi sáng / tối"></button>
+      </header>
+      <main id="app" class="main" tabindex="-1"></main>
+      <footer class="footer">Được làm với ❤️ cho một năm mới rực rỡ</footer>
+    </div>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
