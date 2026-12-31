@@ -207,7 +207,7 @@ export const DEFAULT_THEME = {
   radius: 16,
   background: 'gradient',
   bgImage: '',
-  effect: 'none',
+  effect: 'snow',
 };
 
 export const DEFAULT_VISIBILITY = {

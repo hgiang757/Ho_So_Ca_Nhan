@@ -49,6 +49,9 @@ function renderChrome() {
   const modeIcon = String(icon(isDark() ? 'sun' : 'moon'));
   $('#mode-toggle').innerHTML = modeIcon;
   $('#mode-toggle-m').innerHTML = modeIcon;
+  const snowOn = store.theme.effect === 'snow';
+  $('#snow-toggle')?.classList.toggle('snow-on', snowOn);
+  $('#snow-toggle-m')?.classList.toggle('snow-on', snowOn);
   $('#auth-btn').innerHTML = String(store.authed ? html`${icon('logout', 18)}<span>Đăng xuất</span>` : html`${icon('login', 18)}<span>Đăng nhập</span>`);
   const nav = NAV.find((n) => n.path === current);
   $('#topbar-title').textContent = nav?.label || 'Hồ sơ';
@@ -147,10 +150,20 @@ async function toggleMode() {
   if (store.authed) await api.put('/settings/theme', { mode: theme.mode });
 }
 
+async function toggleSnow() {
+  const next = store.theme.effect === 'snow' ? 'none' : 'snow';
+  const theme = { ...store.theme, effect: next };
+  updateStore('theme', theme);
+  toast(next === 'snow' ? 'Đã bật tuyết rơi ❄️' : 'Đã tắt tuyết rơi');
+  if (store.authed) await api.put('/settings/theme', { effect: next });
+}
+
 async function init() {
   $('#menu-btn').innerHTML = String(icon('menu'));
   $('#menu-btn').onclick = () => document.body.classList.toggle('menu-open');
   $('#scrim').onclick = () => document.body.classList.remove('menu-open');
+  $('#snow-toggle').onclick = toggleSnow;
+  $('#snow-toggle-m').onclick = toggleSnow;
   $('#mode-toggle').onclick = toggleMode;
   $('#mode-toggle-m').onclick = toggleMode;
   $('#auth-btn').onclick = () => (store.authed ? logout() : showLogin());

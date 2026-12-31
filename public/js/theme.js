@@ -83,14 +83,19 @@ function startEffect(name) {
 
   const W = () => innerWidth, H = () => innerHeight;
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const count = { snow: 70, mai: 26, dao: 26, confetti: 60, stars: 60, fireworks: 0 }[name] ?? 40;
+  const count = { snow: 75, mai: 26, dao: 26, confetti: 60, stars: 60, fireworks: 0 }[name] ?? 40;
   const colors = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#facc15'];
-  const make = (initial) => ({
-    x: rnd(0, W()), y: initial ? rnd(-H(), H()) : rnd(-60, -10),
-    r: name === 'snow' ? rnd(1.5, 4) : rnd(10, 20), vy: name === 'snow' ? rnd(0.4, 1.4) : rnd(0.6, 1.6),
-    vx: rnd(-0.4, 0.4), rot: rnd(0, Math.PI * 2), vr: rnd(-0.03, 0.03), sway: rnd(0, Math.PI * 2),
-    c: colors[(Math.random() * colors.length) | 0], tw: rnd(0, Math.PI * 2),
-  });
+  const make = (initial) => {
+    const flake = name === 'snow' && Math.random() < 0.25;
+    return {
+      x: rnd(0, W()), y: initial ? rnd(-H(), H()) : rnd(-60, -10),
+      r: name === 'snow' ? (flake ? rnd(4.5, 7.5) : rnd(1.4, 3.6)) : rnd(10, 20),
+      vy: name === 'snow' ? (flake ? rnd(0.8, 1.8) : rnd(0.45, 1.35)) : rnd(0.6, 1.6),
+      vx: rnd(-0.35, 0.45), rot: rnd(0, Math.PI * 2), vr: rnd(-0.025, 0.025), sway: rnd(0, Math.PI * 2),
+      a: name === 'snow' ? rnd(0.45, 0.92) : 0.9, flake,
+      c: colors[(Math.random() * colors.length) | 0], tw: rnd(0, Math.PI * 2),
+    };
+  };
   if (name === 'stars') for (let i = 0; i < count; i++) particles.push({ x: rnd(0, W()), y: rnd(0, H()), r: rnd(0.6, 2), tw: rnd(0, 6.28), s: rnd(0.01, 0.04) });
   else for (let i = 0; i < count; i++) particles.push(make(true));
 
@@ -132,9 +137,25 @@ function startEffect(name) {
         const p = particles[i];
         p.sway += 0.02; p.y += p.vy; p.x += p.vx + Math.sin(p.sway) * 0.5; p.rot += p.vr;
         if (p.y > H() + 30) particles[i] = make(false);
+        if (p.x > W() + 20) p.x = -20;
+        if (p.x < -20) p.x = W() + 20;
         if (name === 'snow') {
-          ctx.globalAlpha = 0.85; ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#fff' : '#cbd5e1';
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
+          const dark = document.documentElement.dataset.theme === 'dark';
+          ctx.globalAlpha = p.a;
+          ctx.fillStyle = dark ? '#ffffff' : '#93c5fd';
+          ctx.strokeStyle = dark ? '#e0f2fe' : '#60a5fa';
+          if (p.flake) {
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let k = 0; k < 3; k++) {
+              const ang = (k * Math.PI) / 3;
+              const dx = Math.cos(ang) * p.r, dy = Math.sin(ang) * p.r;
+              ctx.moveTo(-dx, -dy); ctx.lineTo(dx, dy);
+            }
+            ctx.stroke(); ctx.restore();
+          } else {
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
+          }
         } else if (name === 'confetti') {
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.globalAlpha = 0.9;
           ctx.fillRect(-4, -2, 8, 4 + Math.abs(Math.sin(p.sway)) * 4); ctx.restore();
